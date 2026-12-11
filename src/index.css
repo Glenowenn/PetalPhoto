@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque", sans-serif;
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+}
+
+.studio-grid-mat {
+  background-color: #EEF2FF;
+  background-image: radial-gradient(#93C5FD 1.2px, transparent 1.2px);
+  background-size: 18px 18px;
+}
+
+.genz-gingham-canvas {
+  background-color: #F6F8FF;
+  background-image:
+    linear-gradient(90deg, rgba(29, 78, 216, 0.045) 50%, transparent 50%),
+    linear-gradient(rgba(29, 78, 216, 0.045) 50%, transparent 50%);
+  background-size: 36px 36px;
+}
+
+.royal-booth-pattern {
+  background-color: #19329E;
+  background-image:
+    radial-gradient(circle at 82% 20%, rgba(147, 197, 253, 0.25), transparent 46%),
+    radial-gradient(circle at 18% 85%, rgba(15, 23, 42, 0.35), transparent 50%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 38px 38px, 38px 38px;
+}
+
+@keyframes marquee-scroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 26s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-marquee {
+    animation: none;
+  }
+}

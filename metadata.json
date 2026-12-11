@@ -1,0 +1,6 @@
+{
+  "name": "Lensa Kilas",
+  "description": "Studio photobooth digital dengan filter analog, tata letak strip klasik, stiker kustom, dan unduhan resolusi tinggi.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
