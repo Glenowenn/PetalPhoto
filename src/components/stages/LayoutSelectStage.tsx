@@ -1,11 +1,12 @@
 import React from 'react';
-import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ImagePlus } from 'lucide-react';
 import { LAYOUT_OPTIONS } from '../../constants/presets';
 import { LayoutId } from '../../types/photobooth';
 
 interface LayoutSelectStageProps {
   selectedLayout: LayoutId;
   onSelectLayout: (id: LayoutId) => void;
+  onOpenCustomModal: () => void;
   onBack: () => void;
   onNext: () => void;
 }
@@ -97,6 +98,7 @@ const LayoutDiagram: React.FC<{ id: LayoutId; active: boolean }> = ({ id, active
 export const LayoutSelectStage: React.FC<LayoutSelectStageProps> = ({
   selectedLayout,
   onSelectLayout,
+  onOpenCustomModal,
   onBack,
   onNext,
 }) => {
@@ -115,14 +117,22 @@ export const LayoutSelectStage: React.FC<LayoutSelectStageProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE3F5] bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE3F5] bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8] whitespace-nowrap"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Kembali
+          </button>
+          <button
+            type="button"
+            onClick={onOpenCustomModal}
+            className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#0B1226] bg-[#EFF6FF] px-4 py-2.5 text-xs font-bold text-[#19329E] shadow-[3px_3px_0px_#0B1226] transition-transform hover:-translate-y-0.5 whitespace-nowrap"
+          >
+            <ImagePlus className="h-3.5 w-3.5" />
+            Upload Frame PNG Sendiri
           </button>
           <button
             type="button"

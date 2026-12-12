@@ -10,6 +10,7 @@ import {
 } from '../constants/presets';
 import {
   CaptionFontId,
+  CustomFrameDesign,
   FilterId,
   FrameId,
   LayoutId,
@@ -25,6 +26,7 @@ interface StripPreviewProps {
   stickerId: StickerId;
   studioLightId: StudioLightId;
   captionFontId: CaptionFontId;
+  customFrame?: CustomFrameDesign | null;
   caption: string;
   showDateStamp: boolean;
   activeCaptureIndex: number | null;
@@ -145,13 +147,11 @@ const ScallopedLaceContainer: React.FC<{
     className="relative p-3.5 shadow-xl"
     style={{
       backgroundColor: laceColor,
-      backgroundImage: `radial-gradient(circle at 10px 0, ${laceColor} 7px, transparent 7.5px), radial-gradient(circle at 10px 100%, ${laceColor} 7px, transparent 7.5px)`,
       borderRadius: '10px',
       boxShadow: `0 0 0 4px ${laceColor}, 0 12px 26px rgba(0,0,0,0.28)`,
       border: '2px dotted rgba(15,23,42,0.16)',
     }}
   >
-    {/* Decorative scalloped perimeter dots */}
     <div
       className="pointer-events-none absolute -inset-1.5 rounded-xl border-[5px] border-dotted"
       style={{ borderColor: laceColor }}
@@ -169,6 +169,7 @@ export const StripPreview: React.FC<StripPreviewProps> = ({
   stickerId,
   studioLightId,
   captionFontId,
+  customFrame,
   caption,
   showDateStamp,
   activeCaptureIndex,
@@ -230,7 +231,7 @@ export const StripPreview: React.FC<StripPreviewProps> = ({
                   aria-hidden="true"
                 />
               )}
-              {!isHeart && (
+              {!isHeart && !customFrame && (
                 <StickerOverlay
                   stickerId={stickerId}
                   frameId={frameId}
@@ -242,7 +243,7 @@ export const StripPreview: React.FC<StripPreviewProps> = ({
           ) : (
             <label
               className={`flex h-full w-full cursor-pointer flex-col items-center justify-center gap-0.5 bg-slate-200/85 text-center text-slate-600 transition-colors hover:bg-blue-100/80 ${
-                isCapturingThis ? 'ring-2 ring-[#1D4ED8] ring-inset' : ''
+                isCapturingThis ? 'ring-2 ring-[#19329E] ring-inset' : ''
               }`}
             >
               <span className="font-mono text-xs font-semibold tabular-nums">
@@ -266,7 +267,7 @@ export const StripPreview: React.FC<StripPreviewProps> = ({
         </div>
 
         {photo && (
-          <div className="absolute inset-0 flex items-center justify-center gap-1.5 bg-[#0B1226]/65 opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100">
+          <div className="absolute inset-0 z-30 flex items-center justify-center gap-1.5 bg-[#0B1226]/65 opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100">
             <button
               type="button"
               onClick={() => onRetakeSlot(index)}
@@ -278,7 +279,7 @@ export const StripPreview: React.FC<StripPreviewProps> = ({
             </button>
             <label
               title={`Unggah foto untuk pose ${index + 1}`}
-              className="inline-flex cursor-pointer items-center gap-1 rounded bg-[#1D4ED8] px-2 py-1 text-[10px] font-semibold text-white shadow-sm transition-transform hover:scale-105"
+              className="inline-flex cursor-pointer items-center gap-1 rounded bg-[#19329E] px-2 py-1 text-[10px] font-semibold text-white shadow-sm transition-transform hover:scale-105"
             >
               <Upload className="h-3 w-3" />
               Ganti
@@ -299,7 +300,6 @@ export const StripPreview: React.FC<StripPreviewProps> = ({
     );
   };
 
-  // Shared SVG objectBoundingBox clipPath for razor-sharp Heart masks
   const HeartClipDef = (
     <svg width="0" height="0" className="absolute" aria-hidden="true">
       <defs>
@@ -310,7 +310,76 @@ export const StripPreview: React.FC<StripPreviewProps> = ({
     </svg>
   );
 
-  // GEN-Z LAYOUT 1: Split Postcard Collage (2 Hearts Left + Scalloped Lace Frame + Script Right)
+  // CUSTOM USER-UPLOADED DESIGN FRAME PREVIEW
+  if (customFrame) {
+    const isHeartStrip = layoutId === 'strip-hearts';
+    return (
+      <div className="flex flex-col items-center">
+        {HeartClipDef}
+        <div
+          className={`relative overflow-hidden rounded-lg border border-slate-300 bg-white shadow-2xl shadow-blue-950/20 ${
+            layout.cols === 2
+              ? 'w-full max-w-[360px]'
+              : layout.id === 'single'
+                ? 'w-full max-w-[300px]'
+                : 'w-[244px]'
+          }`}
+          style={{ padding: `${customFrame.insetPadding}px` }}
+        >
+          {customFrame.layerMode === 'background' && (
+            <img
+              src={customFrame.imageDataUrl}
+              alt={customFrame.name}
+              referrerPolicy="no-referrer"
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+            />
+          )}
+
+          <div className="relative z-10">
+            <div className={`grid gap-2.5 ${layout.cols === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+              {Array.from({ length: layout.shots }).map((_, index) =>
+                renderSlotContent(index, undefined, isHeartStrip)
+              )}
+            </div>
+
+            <div className="pt-4 pb-1 text-center">
+              {caption.trim() && (
+                <p
+                  className={`leading-tight truncate px-1 text-[#0B1226] ${captionFont.cssClass} ${
+                    captionFontId === 'script'
+                      ? 'text-2xl'
+                      : captionFontId === 'handwritten'
+                        ? 'text-xl'
+                        : captionFontId === 'mono'
+                          ? 'text-xs'
+                          : 'text-base'
+                  }`}
+                >
+                  {caption.trim()}
+                </p>
+              )}
+              {showDateStamp && (
+                <p className="mt-1 font-mono text-[10px] tracking-wider text-slate-600 tabular-nums">
+                  PETAL PHOTO · {todayFormatted}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {customFrame.layerMode === 'overlay' && (
+            <img
+              src={customFrame.imageDataUrl}
+              alt={customFrame.name}
+              referrerPolicy="no-referrer"
+              className="pointer-events-none absolute inset-0 z-20 h-full w-full object-fill"
+            />
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // GEN-Z LAYOUT 1: Split Postcard Collage
   if (layoutId === 'postcard-split') {
     const leftBg = frame.pattern === 'split' ? frame.bgColor : '#FAF7F2';
     const rightBg =
@@ -320,12 +389,10 @@ export const StripPreview: React.FC<StripPreviewProps> = ({
       <div className="flex flex-col items-center">
         {HeartClipDef}
         <div className="grid w-full max-w-[430px] grid-cols-2 overflow-hidden rounded-lg border border-[#CBD5E1] shadow-2xl shadow-blue-950/20">
-          {/* Left Panel: Tilted Backing + White Mini Strip with 2 Heart Cutouts & Washi Tape */}
           <div
             className="relative flex items-center justify-center px-4 py-6"
             style={{ backgroundColor: leftBg }}
           >
-            {/* Tilted backing layer */}
             <div
               className="pointer-events-none absolute h-[74%] w-[64%] -rotate-6 rounded-[2px] bg-slate-400/20"
               aria-hidden="true"
@@ -335,7 +402,6 @@ export const StripPreview: React.FC<StripPreviewProps> = ({
                 {renderSlotContent(0, '1 / 0.92', true)}
                 {renderSlotContent(1, '1 / 0.92', true)}
               </div>
-              {/* Translucent Washi Tape Strip */}
               <div
                 className="pointer-events-none absolute top-1/2 left-1/2 h-3 w-20 -translate-x-1/2 -translate-y-1/2 bg-slate-400/30 backdrop-blur-[1px]"
                 aria-hidden="true"
@@ -343,12 +409,10 @@ export const StripPreview: React.FC<StripPreviewProps> = ({
             </div>
           </div>
 
-          {/* Right Panel: Royal Blue / Midnight + Scalloped Lace Frame + Overlapping Script */}
           <div
             className="relative flex flex-col items-center justify-center px-4 pt-9 pb-5"
             style={{ backgroundColor: rightBg }}
           >
-            {/* Overlapping Handwritten Script */}
             <p
               className={`pointer-events-none relative z-20 -mb-3 -rotate-6 text-center leading-none drop-shadow-sm ${
                 captionFontId === 'mono'
@@ -375,7 +439,7 @@ export const StripPreview: React.FC<StripPreviewProps> = ({
                 className="mt-3 font-mono text-[9px] tracking-widest tabular-nums"
                 style={{ color: frame.mutedColor }}
               >
-                PETALPHOTO · {todayFormatted}
+                PETAL PHOTO · {todayFormatted}
               </p>
             )}
           </div>
@@ -384,7 +448,6 @@ export const StripPreview: React.FC<StripPreviewProps> = ({
     );
   }
 
-  // Background helpers for Strip / Scrapbook / Grid
   const isGingham = frame.pattern === 'gingham-blue';
   const isStripe = frame.pattern === 'stripe-royal';
   const isDarkFrame =
@@ -407,7 +470,6 @@ export const StripPreview: React.FC<StripPreviewProps> = ({
             frame.pattern === 'split' ? frame.secondaryBg || '#1638A6' : frame.bgColor,
         };
 
-  // GEN-Z LAYOUT 2: Scrapbook Y2K (3 tilted polaroid snapshots with washi tape)
   if (layoutId === 'scrapbook-3') {
     return (
       <div className="flex flex-col items-center">
@@ -421,10 +483,13 @@ export const StripPreview: React.FC<StripPreviewProps> = ({
               <div
                 key={idx}
                 className={`relative bg-white p-2 pb-4 shadow-md transition-transform ${
-                  idx === 0 ? '-rotate-3 -translate-x-1.5' : idx === 1 ? 'rotate-3 translate-x-1.5' : '-rotate-2'
+                  idx === 0
+                    ? '-rotate-3 -translate-x-1.5'
+                    : idx === 1
+                      ? 'rotate-3 translate-x-1.5'
+                      : '-rotate-2'
                 }`}
               >
-                {/* Translucent Blue Washi Tape */}
                 <div
                   className={`pointer-events-none absolute -top-2 left-1/2 z-20 h-3.5 w-16 -translate-x-1/2 bg-blue-400/65 shadow-xs ${
                     idx % 2 === 0 ? 'rotate-3' : '-rotate-3'
@@ -456,7 +521,7 @@ export const StripPreview: React.FC<StripPreviewProps> = ({
                 className="mt-1 font-mono text-[10px] tracking-wider tabular-nums"
                 style={{ color: isDarkFrame ? '#BFDBFE' : frame.mutedColor }}
               >
-                PETALPHOTO · {todayFormatted}
+                PETAL PHOTO · {todayFormatted}
               </p>
             )}
           </div>
@@ -465,14 +530,12 @@ export const StripPreview: React.FC<StripPreviewProps> = ({
     );
   }
 
-  // STANDARD / HEART STRIPS / SINGLE LACE FRAME
   const hasSprockets = stickerId === 'film-sprocket';
   const isHeartStrip = layoutId === 'strip-hearts';
 
   return (
     <div className="flex flex-col items-center">
       {HeartClipDef}
-      {/* Studio Binder Clip */}
       <div
         className="relative z-10 -mb-2.5 flex h-5 w-14 items-center justify-center rounded-t-md border border-[#1E40AF]/40 bg-[#0B1226] shadow-md"
         aria-hidden="true"

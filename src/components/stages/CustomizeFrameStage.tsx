@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ImagePlus, Trash2 } from 'lucide-react';
 import {
   CAPTION_FONT_OPTIONS,
   DEMO_PORTRAITS,
@@ -9,6 +9,7 @@ import {
 } from '../../constants/presets';
 import {
   CaptionFontId,
+  CustomFrameDesign,
   FilterId,
   FrameId,
   LayoutId,
@@ -24,6 +25,11 @@ interface CustomizeFrameStageProps {
   setFilterId: (id: FilterId) => void;
   frameId: FrameId;
   setFrameId: (id: FrameId) => void;
+  customFrames: CustomFrameDesign[];
+  selectedCustomFrameId: string | null;
+  onSelectCustomFrame: (id: string | null) => void;
+  onDeleteCustomFrame: (id: string) => void;
+  onOpenCustomModal: () => void;
   stickerId: StickerId;
   setStickerId: (id: StickerId) => void;
   studioLightId: StudioLightId;
@@ -46,6 +52,11 @@ export const CustomizeFrameStage: React.FC<CustomizeFrameStageProps> = ({
   setFilterId,
   frameId,
   setFrameId,
+  customFrames,
+  selectedCustomFrameId,
+  onSelectCustomFrame,
+  onDeleteCustomFrame,
+  onOpenCustomModal,
   stickerId,
   setStickerId,
   studioLightId,
@@ -60,6 +71,8 @@ export const CustomizeFrameStage: React.FC<CustomizeFrameStageProps> = ({
   onBack,
   onNext,
 }) => {
+  const activeCustomFrame =
+    customFrames.find((item) => item.id === selectedCustomFrameId) || null;
   return (
     <section className="mx-auto max-w-[1280px] px-6 py-10">
       <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -104,6 +117,7 @@ export const CustomizeFrameStage: React.FC<CustomizeFrameStageProps> = ({
               stickerId={stickerId}
               studioLightId={studioLightId}
               captionFontId={captionFontId}
+              customFrame={activeCustomFrame}
               caption={caption}
               showDateStamp={showDateStamp}
               activeCaptureIndex={null}
@@ -121,26 +135,103 @@ export const CustomizeFrameStage: React.FC<CustomizeFrameStageProps> = ({
               Tema Kertas Bingkai
             </h2>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {FRAME_OPTIONS.map((frm) => (
-                <button
-                  key={frm.id}
-                  type="button"
-                  onClick={() => setFrameId(frm.id)}
-                  className={`inline-flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-colors whitespace-nowrap ${
-                    frameId === frm.id
-                      ? 'border-[#1D4ED8] bg-[#1D4ED8] text-white'
-                      : 'border-[#DCE3F5] bg-[#F8FAFF] text-slate-700 hover:border-[#93C5FD]'
-                  }`}
-                >
-                  <span
-                    className="h-4 w-4 shrink-0 rounded border border-black/15"
-                    style={{ backgroundColor: frm.secondaryBg ?? frm.bgColor }}
-                    aria-hidden="true"
-                  />
-                  <span className="truncate">{frm.label}</span>
-                </button>
-              ))}
+              {FRAME_OPTIONS.map((frm) => {
+                const isActive = !activeCustomFrame && frameId === frm.id;
+                return (
+                  <button
+                    key={frm.id}
+                    type="button"
+                    onClick={() => {
+                      setFrameId(frm.id);
+                      onSelectCustomFrame(null);
+                    }}
+                    className={`inline-flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                      isActive
+                        ? 'border-[#1D4ED8] bg-[#1D4ED8] text-white'
+                        : 'border-[#DCE3F5] bg-[#F8FAFF] text-slate-700 hover:border-[#93C5FD]'
+                    }`}
+                  >
+                    <span
+                      className="h-4 w-4 shrink-0 rounded border border-black/15"
+                      style={{ backgroundColor: frm.secondaryBg ?? frm.bgColor }}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{frm.label}</span>
+                  </button>
+                );
+              })}
             </div>
+          </div>
+
+          {/* Custom Uploaded PNG Frames */}
+          <div className="border-t border-slate-100 pt-5">
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <h2 className="text-xs font-semibold text-slate-700">
+                Desain Frame Saya (Custom PNG)
+              </h2>
+              <button
+                type="button"
+                onClick={onOpenCustomModal}
+                className="inline-flex items-center gap-1.5 rounded-lg border-2 border-[#0B1226] bg-[#EFF6FF] px-3 py-1.5 text-[11px] font-bold text-[#19329E] shadow-[2px_2px_0px_#0B1226] transition-transform hover:-translate-y-0.5 whitespace-nowrap"
+              >
+                <ImagePlus className="h-3.5 w-3.5" />
+                + Tambah Desain Sendiri
+              </button>
+            </div>
+
+            {customFrames.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-[#DCE3F5] bg-[#F8FAFF] px-3.5 py-3 text-xs text-slate-500">
+                Belum ada frame kustom. Unggah desain frame PNG buatan Anda sendiri untuk langsung diterapkan di pratinjau.
+              </p>
+            ) : (
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                {customFrames.map((item) => {
+                  const isActive = selectedCustomFrameId === item.id;
+                  return (
+                    <div
+                      key={item.id}
+                      onClick={() => onSelectCustomFrame(item.id)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onSelectCustomFrame(item.id);
+                        }
+                      }}
+                      className={`group relative flex cursor-pointer items-center gap-2 rounded-xl border p-2 transition-colors ${
+                        isActive
+                          ? 'border-[#19329E] bg-[#EFF6FF] text-[#19329E] ring-1 ring-[#19329E]'
+                          : 'border-[#DCE3F5] bg-white text-slate-700 hover:border-[#93C5FD]'
+                      }`}
+                    >
+                      <img
+                        src={item.imageDataUrl}
+                        alt={item.name}
+                        className="h-9 w-7 shrink-0 rounded border border-slate-200 bg-slate-100 object-cover"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-semibold">{item.name}</p>
+                        <p className="text-[10px] text-slate-500">
+                          {item.layerMode === 'overlay' ? 'Overlay' : 'Latar'}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDeleteCustomFrame(item.id);
+                        }}
+                        aria-label={`Hapus frame ${item.name}`}
+                        className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Filter Color */}

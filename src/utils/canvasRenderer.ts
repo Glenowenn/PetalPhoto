@@ -7,6 +7,7 @@ import {
 } from '../constants/presets';
 import {
   CaptionFontId,
+  CustomFrameDesign,
   FilterId,
   FrameId,
   LayoutId,
@@ -22,6 +23,7 @@ interface RenderStripOptions {
   stickerId: StickerId;
   studioLightId?: StudioLightId;
   captionFontId?: CaptionFontId;
+  customFrame?: CustomFrameDesign | null;
   caption: string;
   showDateStamp: boolean;
 }
@@ -106,12 +108,9 @@ function drawScallopedLaceFrame(
   ctx.shadowColor = 'rgba(0,0,0,0.28)';
   ctx.shadowBlur = 24;
   ctx.shadowOffsetY = 8;
-
-  // Base rounded frame
   ctx.fillRect(x, y, w, h);
   ctx.shadowColor = 'transparent';
 
-  // Scallop semicircles along all 4 sides
   const r = 16;
   const step = 28;
   ctx.beginPath();
@@ -129,7 +128,6 @@ function drawScallopedLaceFrame(
   }
   ctx.fill();
 
-  // Delicate inner lace eyelet dots
   ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
   for (let px = x + 22; px <= x + w - 22; px += 28) {
     ctx.beginPath();
@@ -283,6 +281,98 @@ export async function renderPhotoStripToDataUrl(options: RenderStripOptions): Pr
     })
   );
 
+  const customFrameImg = options.customFrame
+    ? await loadImage(options.customFrame.imageDataUrl).catch(() => null)
+    : null;
+
+  // CUSTOM USER-UPLOADED DESIGN FRAME MODE
+  if (options.customFrame && customFrameImg) {
+    const outerPad = Math.max(24, options.customFrame.insetPadding * 2.5);
+    const gap = 22;
+    const footerHeight = options.customFrame.layerMode === 'overlay' ? 120 : 148;
+
+    const slotWidth = layout.cols === 1 ? (layout.id === 'single' ? 740 : 540) : 440;
+    const slotHeight = Math.round(slotWidth / layout.aspectRatio);
+
+    const contentWidth = layout.cols * slotWidth + (layout.cols - 1) * gap;
+    const contentHeight = layout.rows * slotHeight + (layout.rows - 1) * gap;
+
+    const canvasWidth = contentWidth + outerPad * 2;
+    const canvasHeight = contentHeight + outerPad * 2 + footerHeight;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = canvasWidth;
+    canvas.height = canvasHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas 2D context unavailable');
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+    if (options.customFrame.layerMode === 'background') {
+      drawCoverImage(ctx, customFrameImg, 0, 0, canvasWidth, canvasHeight, 'none', 'transparent');
+    }
+
+    const isHeart = layout.id === 'strip-hearts';
+    for (let i = 0; i < layout.shots; i++) {
+      const col = i % layout.cols;
+      const row = Math.floor(i / layout.cols);
+      const x = outerPad + col * (slotWidth + gap);
+      const y = outerPad + row * (slotHeight + gap);
+
+      const img = loadedImages[i];
+      ctx.save();
+      if (isHeart) {
+        clipHeartPath(ctx, x + 16, y, slotWidth - 32, slotHeight);
+      } else {
+        drawRoundedRect(ctx, x, y, slotWidth, slotHeight, 8);
+      }
+      ctx.clip();
+
+      if (img) {
+        drawCoverImage(
+          ctx,
+          img,
+          x,
+          y,
+          slotWidth,
+          slotHeight,
+          filter.cssFilter,
+          studioLight.tintOverlay
+        );
+      } else {
+        ctx.fillStyle = '#E2E8F0';
+        ctx.fillRect(x, y, slotWidth, slotHeight);
+      }
+      ctx.restore();
+    }
+
+    if (options.customFrame.layerMode === 'overlay') {
+      ctx.drawImage(customFrameImg, 0, 0, canvasWidth, canvasHeight);
+    }
+
+    if (options.caption.trim()) {
+      ctx.fillStyle = '#0B1226';
+      ctx.textAlign = 'center';
+      ctx.font = captionFont.canvasFont;
+      ctx.fillText(options.caption.trim(), canvasWidth / 2, canvasHeight - 64);
+    }
+
+    if (options.showDateStamp) {
+      const dateStr = new Date().toLocaleDateString('id-ID', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      });
+      ctx.fillStyle = '#475569';
+      ctx.textAlign = 'center';
+      ctx.font = '500 16px "JetBrains Mono", monospace';
+      ctx.fillText(`PETAL PHOTO · ${dateStr.toUpperCase()}`, canvasWidth / 2, canvasHeight - 30);
+    }
+
+    return canvas.toDataURL('image/png', 0.96);
+  }
+
   // SPECIAL LAYOUT 1: Gen-Z Split Postcard (2 Heart Cutouts on Left + 1 Scalloped Lace Frame on Right)
   if (options.layoutId === 'postcard-split') {
     const canvasWidth = 1280;
@@ -295,7 +385,6 @@ export async function renderPhotoStripToDataUrl(options: RenderStripOptions): Pr
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D context unavailable');
 
-    // Left panel background (Warm Ivory or Gingham)
     const leftBg = frame.pattern === 'split' ? frame.bgColor : '#FAF7F2';
     const rightBg =
       frame.secondaryBg || (frame.bgColor === '#FFFFFF' ? '#1638A6' : frame.bgColor);
@@ -306,7 +395,6 @@ export async function renderPhotoStripToDataUrl(options: RenderStripOptions): Pr
     ctx.fillStyle = rightBg;
     ctx.fillRect(halfW, 0, halfW, canvasHeight);
 
-    // Subtle tilted background shadow card on left
     ctx.save();
     ctx.translate(halfW / 2, canvasHeight / 2);
     ctx.rotate((-7 * Math.PI) / 180);
@@ -314,7 +402,6 @@ export async function renderPhotoStripToDataUrl(options: RenderStripOptions): Pr
     ctx.fillRect(-185, -310, 370, 620);
     ctx.restore();
 
-    // Inner cream mini-strip holding the 2 hearts
     const miniW = 350;
     const miniH = 620;
     const miniX = (halfW - miniW) / 2;
@@ -332,7 +419,6 @@ export async function renderPhotoStripToDataUrl(options: RenderStripOptions): Pr
     ctx.lineWidth = 2;
     ctx.strokeRect(miniX, miniY, miniW, miniH);
 
-    // Draw 2 Heart photo slots on left
     const heartSize = 246;
     const heartPositions = [
       { x: halfW / 2 - heartSize / 2, y: miniY + 34 },
@@ -362,10 +448,8 @@ export async function renderPhotoStripToDataUrl(options: RenderStripOptions): Pr
       ctx.restore();
     });
 
-    // Washi tape strip between the 2 hearts
     drawWashiTape(ctx, halfW / 2, canvasHeight / 2, 175, 26, 0, 'rgba(148, 163, 184, 0.35)');
 
-    // Right panel: Ornate Scalloped Lace Frame
     const laceW = 420;
     const laceH = 540;
     const laceX = halfW + (halfW - laceW) / 2;
@@ -395,7 +479,6 @@ export async function renderPhotoStripToDataUrl(options: RenderStripOptions): Pr
       ctx.fillRect(photoX, photoY, photoW, photoH);
     }
 
-    // Overlapping Handwritten Gen-Z Script on Top Right
     ctx.save();
     ctx.translate(halfW + halfW / 2, laceY + 12);
     ctx.rotate((-5 * Math.PI) / 180);
@@ -422,7 +505,7 @@ export async function renderPhotoStripToDataUrl(options: RenderStripOptions): Pr
       ctx.textAlign = 'center';
       ctx.font = '500 16px "JetBrains Mono", monospace';
       ctx.fillText(
-        `PETALPHOTO · ${dateStr.toUpperCase()}`,
+        `PETAL PHOTO · ${dateStr.toUpperCase()}`,
         halfW + halfW / 2,
         canvasHeight - 38
       );
@@ -496,7 +579,6 @@ export async function renderPhotoStripToDataUrl(options: RenderStripOptions): Pr
         ctx.fillRect(-cardW / 2 + pad, -cardH / 2 + pad, cardW - pad * 2, cardH - pad * 2.4);
       }
 
-      // Washi tape on top edge
       drawWashiTape(ctx, 0, -cardH / 2, 130, 26, i % 2 === 0 ? 5 : -5, 'rgba(96, 165, 250, 0.72)');
       ctx.restore();
     });
@@ -516,7 +598,7 @@ export async function renderPhotoStripToDataUrl(options: RenderStripOptions): Pr
       });
       ctx.fillStyle = isDarkPaper ? '#BFDBFE' : frame.mutedColor;
       ctx.font = '500 17px "JetBrains Mono", monospace';
-      ctx.fillText(`PETALPHOTO · ${dateStr.toUpperCase()}`, canvasWidth / 2, canvasHeight - 48);
+      ctx.fillText(`PETAL PHOTO · ${dateStr.toUpperCase()}`, canvasWidth / 2, canvasHeight - 48);
     }
 
     return canvas.toDataURL('image/png', 0.96);
@@ -584,7 +666,6 @@ export async function renderPhotoStripToDataUrl(options: RenderStripOptions): Pr
     }
   }
 
-  // Single layout gets Scalloped Lace Frame automatically
   if (options.layoutId === 'single') {
     const x = outerPad + extraSideSpace;
     const y = outerPad;
@@ -681,7 +762,7 @@ export async function renderPhotoStripToDataUrl(options: RenderStripOptions): Pr
     });
     ctx.fillStyle = isDarkFooter ? '#BFDBFE' : frame.mutedColor;
     ctx.font = '500 17px "JetBrains Mono", monospace';
-    ctx.fillText(`PETALPHOTO · ${dateStr.toUpperCase()}`, centerX, footerStartY + 58);
+    ctx.fillText(`PETAL PHOTO · ${dateStr.toUpperCase()}`, centerX, footerStartY + 58);
   }
 
   return canvas.toDataURL('image/png', 0.96);

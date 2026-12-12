@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import {
   CaptionFontId,
+  CustomFrameDesign,
   FilterId,
   FrameId,
   LayoutId,
@@ -27,6 +28,7 @@ interface ResultStageProps {
   layoutId: LayoutId;
   filterId: FilterId;
   frameId: FrameId;
+  customFrame?: CustomFrameDesign | null;
   stickerId: StickerId;
   studioLightId: StudioLightId;
   captionFontId: CaptionFontId;
@@ -46,6 +48,7 @@ export const ResultStage: React.FC<ResultStageProps> = ({
   layoutId,
   filterId,
   frameId,
+  customFrame,
   stickerId,
   studioLightId,
   captionFontId,
@@ -75,6 +78,7 @@ export const ResultStage: React.FC<ResultStageProps> = ({
       layoutId,
       filterId,
       frameId,
+      customFrame,
       stickerId,
       studioLightId,
       captionFontId,
@@ -89,6 +93,7 @@ export const ResultStage: React.FC<ResultStageProps> = ({
   }, [
     caption,
     captionFontId,
+    customFrame,
     filterId,
     frameId,
     layoutId,
@@ -128,6 +133,7 @@ export const ResultStage: React.FC<ResultStageProps> = ({
           layoutId,
           filterId,
           frameId,
+          customFrame,
           stickerId,
           studioLightId,
           captionFontId,
@@ -166,6 +172,7 @@ export const ResultStage: React.FC<ResultStageProps> = ({
           layoutId,
           filterId,
           frameId,
+          customFrame,
           stickerId,
           studioLightId,
           captionFontId,
@@ -358,6 +365,7 @@ export const ResultStage: React.FC<ResultStageProps> = ({
                 layoutId={layoutId}
                 filterId={filterId}
                 frameId={frameId}
+                customFrame={customFrame}
                 stickerId={stickerId}
                 studioLightId={studioLightId}
                 captionFontId={captionFontId}

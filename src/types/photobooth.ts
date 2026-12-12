@@ -31,7 +31,19 @@ export type StudioLightId = 'neutral' | 'royal-cool' | 'warm-gold' | 'rose-glow'
 
 export type CaptionFontId = 'script' | 'handwritten' | 'serif' | 'mono';
 
+export type PhotoMaskId = 'auto' | 'rect' | 'heart' | 'arch';
+
 export type CaptureSourceMode = 'camera' | 'upload' | 'demo';
+
+export interface CustomFrameDesign {
+  id: string;
+  name: string;
+  imageDataUrl: string;
+  layerMode: 'overlay' | 'background';
+  recommendedLayout: LayoutId;
+  insetPadding: number;
+  createdAt: string;
+}
 
 export interface LayoutOption {
   id: LayoutId;

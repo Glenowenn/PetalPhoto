@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft } from 'lucide-react';
+import { CustomFrameStudioModal } from './components/CustomFrameStudioModal';
 import { Header } from './components/Header';
 import { SessionGallery } from './components/SessionGallery';
 import { StepIndicator } from './components/StepIndicator';
@@ -14,6 +15,7 @@ import { LAYOUT_OPTIONS } from './constants/presets';
 import {
   BoothStep,
   CaptionFontId,
+  CustomFrameDesign,
   FilterId,
   FrameId,
   LayoutId,
@@ -23,6 +25,7 @@ import {
 } from './types/photobooth';
 
 const GALLERY_STORAGE_KEY = 'petalphoto_gallery_v1';
+const CUSTOM_FRAMES_STORAGE_KEY = 'petalphoto_custom_frames_v1';
 
 export default function App() {
   const [step, setStep] = useState<BoothStep>('welcome');
@@ -53,6 +56,21 @@ export default function App() {
     return [];
   });
 
+  const [customFrames, setCustomFrames] = useState<CustomFrameDesign[]>(() => {
+    try {
+      const raw = localStorage.getItem(CUSTOM_FRAMES_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return [];
+  });
+  const [selectedCustomFrameId, setSelectedCustomFrameId] = useState<string | null>(null);
+  const [isCustomModalOpen, setIsCustomModalOpen] = useState(false);
+
   useEffect(() => {
     try {
       localStorage.setItem(GALLERY_STORAGE_KEY, JSON.stringify(gallery));
@@ -60,6 +78,14 @@ export default function App() {
       // Ignore storage quota errors
     }
   }, [gallery]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CUSTOM_FRAMES_STORAGE_KEY, JSON.stringify(customFrames));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [customFrames]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -125,6 +151,24 @@ export default function App() {
     setGallery([]);
   };
 
+  const handleSaveCustomDesign = (design: CustomFrameDesign) => {
+    setCustomFrames((prev) => [design, ...prev]);
+    setSelectedCustomFrameId(design.id);
+    if (layoutId === 'postcard-split' || layoutId === 'scrapbook-3') {
+      setLayoutId(design.recommendedLayout);
+    }
+  };
+
+  const handleDeleteCustomDesign = (id: string) => {
+    setCustomFrames((prev) => prev.filter((item) => item.id !== id));
+    if (selectedCustomFrameId === id) {
+      setSelectedCustomFrameId(null);
+    }
+  };
+
+  const activeCustomFrame =
+    customFrames.find((item) => item.id === selectedCustomFrameId) || null;
+
   const layout = LAYOUT_OPTIONS.find((l) => l.id === layoutId) || LAYOUT_OPTIONS[0];
   const hasAnyShot = photos.slice(0, layout.shots).some(Boolean);
 
@@ -184,6 +228,7 @@ export default function App() {
                   setLayoutId(id);
                   resetSessionMedia();
                 }}
+                onOpenCustomModal={() => setIsCustomModalOpen(true)}
                 onBack={() => setStep('welcome')}
                 onNext={() => setStep('shoot')}
               />
@@ -210,6 +255,11 @@ export default function App() {
                 setFilterId={setFilterId}
                 frameId={frameId}
                 setFrameId={setFrameId}
+                customFrames={customFrames}
+                selectedCustomFrameId={selectedCustomFrameId}
+                onSelectCustomFrame={setSelectedCustomFrameId}
+                onDeleteCustomFrame={handleDeleteCustomDesign}
+                onOpenCustomModal={() => setIsCustomModalOpen(true)}
                 stickerId={stickerId}
                 setStickerId={setStickerId}
                 studioLightId={studioLightId}
@@ -233,6 +283,7 @@ export default function App() {
                 layoutId={layoutId}
                 filterId={filterId}
                 frameId={frameId}
+                customFrame={activeCustomFrame}
                 stickerId={stickerId}
                 studioLightId={studioLightId}
                 captionFontId={captionFontId}
@@ -281,6 +332,13 @@ export default function App() {
           <p>Semua foto &amp; Live Photo diproses langsung di browser Anda.</p>
         </div>
       </footer>
+
+      <CustomFrameStudioModal
+        isOpen={isCustomModalOpen}
+        defaultLayoutId={layoutId}
+        onClose={() => setIsCustomModalOpen(false)}
+        onSaveDesign={handleSaveCustomDesign}
+      />
     </div>
   );
 }
